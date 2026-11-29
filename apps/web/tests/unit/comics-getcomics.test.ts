@@ -150,6 +150,11 @@ describe('matchTitle', () => {
     // extractFilenameData has already stripped them.
     assert.ok(matchTitle('Saga TPB', 'Saga'));
     assert.ok(!matchTitle('Saga', 'Saga (TPB)'));
+    // "Deluxe" is a marketing descriptor that GetComics adds to titles that
+    // metadata sources omit (e.g. "Ascender Complete Deluxe Edition" vs
+    // "Ascender Complete Edition").
+    assert.ok(matchTitle('Ascender Complete Edition', 'Ascender Complete Deluxe Edition'));
+    assert.ok(matchTitle('Ascender Complete Deluxe Edition', 'Ascender Complete Edition'));
   });
 
   it('still rejects genuinely different series', () => {
