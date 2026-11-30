@@ -39,7 +39,7 @@ export interface VolumeIssueData {
  * articles, and format words.
  */
 const cleanTitleRegex =
-  /((?<=annual)s|\/|-|–|\+|,|\.|!|:|\bthe\s|\band\b|&|’|'|"|\bone[-\s]?shot\b|\bhard[-\s]?cover\b|\bomnibus\b|\btpb\b)/g;
+  /((?<=annual)s|\/|-|–|\+|,|\.|!|:|\bthe\s|\band\b|&|’|’|"|\bone[-\s]?shot\b|\bhard[-\s]?cover\b|\bomnibus\b|\btpb\b|\bdeluxe\b)/g;
 
 function cleanTitle(title: string): string {
   return normaliseQueryString(title)
