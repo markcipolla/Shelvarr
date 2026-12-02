@@ -1524,11 +1524,12 @@ export function upsertReadProgress(
 }
 
 export function deleteReadProgress(userId: number, bookId: number): boolean {
-  const result = execute('DELETE FROM read_progress WHERE book_id = ? AND user_id = ?', [
-    bookId,
-    progressUserId(userId),
-  ]);
-  return result.rowCount > 0;
+  const uid = progressUserId(userId);
+  const rp = execute('DELETE FROM read_progress WHERE book_id = ? AND user_id = ?', [bookId, uid]);
+  // epub_progression tracks position in the reader; clearing it here ensures
+  // the book drops off "Currently Reading" even when only opened in the epub reader.
+  execute('DELETE FROM epub_progression WHERE book_id = ? AND user_id = ?', [bookId, uid]);
+  return rp.rowCount > 0;
 }
 
 /**
