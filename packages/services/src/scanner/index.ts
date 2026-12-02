@@ -453,7 +453,6 @@ export async function getCurrentlyReadingBooks(userId: number, limit: number): P
      ${HARDCOVER_STATUS_JOIN}
      WHERE (rp.completed IS NULL OR rp.completed = 0)
        AND ((rp.page IS NOT NULL AND rp.page > 0)
-            OR (ep.progression IS NOT NULL AND ep.progression > 0 AND ep.progression < 0.98)
             OR hs.status_id = 2)
      ORDER BY COALESCE(ep.updated_at, rp.updated_at, hs.synced_at) DESC
      LIMIT ?`,
