@@ -42,19 +42,17 @@ function CurrentlyReadingCard({ book }: { book: Book }) {
   };
 
   return (
-    <BookCard
-      book={book}
-      overlay={
-        <button
-          onClick={handleRemove}
-          disabled={removing}
-          title="Remove from Currently Reading"
-          aria-label={`Remove "${title}" from Currently Reading`}
-          className="absolute top-2 left-2 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white text-base leading-none flex items-center justify-center transition-colors disabled:opacity-50"
-        >
-          {removing ? '·' : '×'}
-        </button>
-      }
-    />
+    <div className="relative">
+      <BookCard book={book} />
+      <button
+        onClick={handleRemove}
+        disabled={removing}
+        title="Remove from Currently Reading"
+        aria-label={`Remove "${title}" from Currently Reading`}
+        className="absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white text-base leading-none flex items-center justify-center transition-colors disabled:opacity-50"
+      >
+        {removing ? '·' : '×'}
+      </button>
+    </div>
   );
 }
