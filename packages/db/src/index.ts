@@ -1504,6 +1504,7 @@ export interface ReadProgressRow {
   user_id: number;
   page: number;
   completed: number;
+  dismissed: number;
   created_at: string;
   updated_at: string;
 }

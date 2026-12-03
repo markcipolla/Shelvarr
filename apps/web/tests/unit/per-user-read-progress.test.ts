@@ -131,9 +131,11 @@ describe('Per-user read progress', () => {
       const book = addBook('Dune');
       db.upsertReadProgress(db.SHARED_USER_ID, book, 12, false);
 
-      assert.strictEqual(db.deleteReadProgress(READER, book), false, 'not this reader\'s row');
+      // deleteReadProgress now dismisses (upserts dismissed=1) rather than deleting the row,
+      // so it always returns true and leaves a row behind — just with dismissed=1.
+      assert.strictEqual(db.deleteReadProgress(READER, book), true);
       assert.strictEqual(db.deleteReadProgress(db.SHARED_USER_ID, book), true);
-      assert.strictEqual(db.getReadProgress(db.SHARED_USER_ID, book), null);
+      assert.strictEqual(db.getReadProgress(db.SHARED_USER_ID, book)?.dismissed, 1);
     });
   });
 
