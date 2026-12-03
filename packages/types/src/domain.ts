@@ -271,6 +271,8 @@ export interface ComicVolumeSummary {
   issues_downloaded: number;
   issues_downloaded_monitored: number;
   total_size: number | null;
+  /** Raw count of files in comic_files for this volume; 0 when not fetched. */
+  files_on_disk: number;
 }
 
 /** A volume with its issues and files. */

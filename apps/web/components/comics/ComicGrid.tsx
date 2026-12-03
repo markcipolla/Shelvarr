@@ -91,6 +91,11 @@ export function ComicCard({ volume, progressLabel, overlay }: ComicCardProps) {
         {subtitle && (
           <p className="text-xs text-shelvarr-text-muted line-clamp-1 mt-0.5">{subtitle}</p>
         )}
+        {volume.files_on_disk > 0 && (
+          <p className="text-xs text-shelvarr-text-muted mt-0.5">
+            {volume.files_on_disk} file{volume.files_on_disk === 1 ? '' : 's'}
+          </p>
+        )}
       </div>
     </Link>
   );

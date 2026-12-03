@@ -2201,6 +2201,7 @@ interface ComicRow {
   slug: string | null;
   detail_cached_at: string | null;
   deleted_at: string | null;
+  file_count?: number;
 }
 
 interface ComicIssueRow {
@@ -2239,6 +2240,7 @@ function rowToVolume(row: ComicRow): ComicVolumeSummary {
     issues_downloaded: row.issues_downloaded ?? 0,
     issues_downloaded_monitored: row.issues_downloaded_monitored ?? 0,
     total_size: row.total_size,
+    files_on_disk: row.file_count ?? 0,
   };
 }
 
@@ -2423,7 +2425,9 @@ export function listComicVolumes(
   };
 
   const rows = query<ComicRow & { managed: number }>(
-    `SELECT * FROM comics
+    `SELECT c.*,
+        (SELECT COUNT(*) FROM comic_files WHERE volume_id = c.id) AS file_count
+      FROM comics c
       WHERE ${conditions.join(' AND ')}
       ORDER BY ${orderBy[options.sort ?? 'title']}`,
     params
@@ -4589,6 +4593,7 @@ export function getManagedComicDetail(id: number): ComicVolumeDetail | null {
     issues_downloaded: row.issues_downloaded ?? 0,
     issues_downloaded_monitored: row.issues_downloaded_monitored ?? 0,
     total_size: row.total_size,
+    files_on_disk: 0,
     special_version: row.special_version,
     special_version_locked: row.special_version_locked === 1,
     site_url: row.site_url ?? '',
