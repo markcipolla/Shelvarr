@@ -87,6 +87,7 @@ function rowToVolume(row: ComicRow): ComicVolumeSummary {
     issues_downloaded: row.issues_downloaded ?? 0,
     issues_downloaded_monitored: row.issues_downloaded_monitored ?? 0,
     total_size: row.total_size,
+    files_on_disk: 0,
   };
 }
 
