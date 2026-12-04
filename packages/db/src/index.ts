@@ -859,6 +859,12 @@ function migrateProgressToPerUser(database: Database.Database): void {
     `);
   }
 
+  const readProgressInfo = database.prepare('PRAGMA table_info(read_progress)').all() as Array<{ name: string }>;
+  if (!readProgressInfo.some((c) => c.name === 'dismissed')) {
+    console.log('Running migration: adding dismissed column to read_progress');
+    database.exec('ALTER TABLE read_progress ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0');
+  }
+
   // Created here rather than in schema.sql: on an existing database the schema
   // is applied before this migration, when the column does not yet exist.
   database.exec(`
@@ -1498,6 +1504,7 @@ export interface ReadProgressRow {
   user_id: number;
   page: number;
   completed: number;
+  dismissed: number;
   created_at: string;
   updated_at: string;
 }
@@ -1516,19 +1523,25 @@ export function upsertReadProgress(
   completed: boolean
 ): void {
   execute(
-    `INSERT INTO read_progress (book_id, user_id, page, completed, updated_at)
-     VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-     ON CONFLICT (book_id, user_id) DO UPDATE SET page = ?, completed = ?, updated_at = CURRENT_TIMESTAMP`,
+    `INSERT INTO read_progress (book_id, user_id, page, completed, dismissed, updated_at)
+     VALUES (?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
+     ON CONFLICT (book_id, user_id) DO UPDATE SET page = ?, completed = ?, dismissed = 0, updated_at = CURRENT_TIMESTAMP`,
     [bookId, progressUserId(userId), page, completed ? 1 : 0, page, completed ? 1 : 0]
   );
 }
 
 export function deleteReadProgress(userId: number, bookId: number): boolean {
-  const result = execute('DELETE FROM read_progress WHERE book_id = ? AND user_id = ?', [
-    bookId,
-    progressUserId(userId),
-  ]);
-  return result.rowCount > 0;
+  // "Delete" means dismiss from Currently Reading, not destroy the row.
+  // Actual page position lives in epub_progression; this row is just a signal.
+  // Setting dismissed=1 hides the book; upsertReadProgress clears it when
+  // the user opens and reads the book again.
+  execute(
+    `INSERT INTO read_progress (book_id, user_id, page, completed, dismissed, updated_at)
+     VALUES (?, ?, 0, 0, 1, CURRENT_TIMESTAMP)
+     ON CONFLICT (book_id, user_id) DO UPDATE SET dismissed = 1, updated_at = CURRENT_TIMESTAMP`,
+    [bookId, progressUserId(userId)]
+  );
+  return true;
 }
 
 /**
