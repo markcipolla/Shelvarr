@@ -70,6 +70,7 @@ function placeholderVolume(id: number, title: string): ComicVolumeSummary {
     issues_downloaded: 0,
     issues_downloaded_monitored: 0,
     total_size: null,
+    files_on_disk: 0,
   };
 }
 
