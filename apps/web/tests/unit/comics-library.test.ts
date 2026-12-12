@@ -867,6 +867,18 @@ describe('Comic library', () => {
       assert.strictEqual(proposals[0]!.checked, true);
     });
 
+    it('will not auto-match a volume with fewer issues than files on disk', async () => {
+      // ComicVine's Gear School has one issue; this folder holds two.
+      const folder = seedFolder('Gear School', 'Gear School', 2007);
+      writeFileSync(join(folder, 'Gear School (2007) Issue 002.cbz'), 'x');
+
+      const groups = await importLibrary.findImportGroups(join(root, 'propose'));
+      const proposal = (await importLibrary.proposeLibraryImport(groups)).proposals[0]!;
+
+      assert.strictEqual(proposal.suggested, null);
+      assert.strictEqual(proposal.candidates[0]?.comicvineId, 42821, 'still offered for review');
+    });
+
     it('leaves the rest unchecked when the hourly quota runs out', async () => {
       seedFolder('A Series', 'A Series', 2001);
       seedFolder('B Series', 'B Series', 2002);
