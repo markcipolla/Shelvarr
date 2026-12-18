@@ -216,6 +216,27 @@ describe('Scanner Service', () => {
       assert.strictEqual(secondScan.total, 1);
     });
 
+    it('fails without deleting books when the library folder cannot be read', async () => {
+      // A stale NFS mount once made the root unreadable and the scan wiped every book.
+      const fs = await import('fs');
+      const { libPath } = await seedBookForDelete(fs, 'unreadable-root');
+      fs.rmSync(libPath, { recursive: true, force: true });
+
+      const lib = await library.getLibraryByPath(libPath);
+      assert.ok(lib);
+
+      let message = '';
+      try {
+        await scanner.scanLibrary(lib.id);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      assert.match(message, /Cannot read library folder/);
+
+      const books = await scanner.getBooks({ libraryId: lib.id });
+      assert.strictEqual(books.books.length, 1);
+    });
+
     it('should handle nested directories', async () => {
       // Create a test library with subdirectories
       const testLibPath = testDataDir + '/test-library-nested';
