@@ -341,12 +341,18 @@ export async function proposeLibraryImport(
 
     found.sort((a, b) => candidateRank(a, group.info, group.files.length) - candidateRank(b, group.info, group.files.length));
 
-    // Only suggest automatically when the title actually matches — a wrong
-    // auto-match is worse than no suggestion, because it silently adopts
-    // someone's library into the wrong series.
+    // Only suggest automatically when the title actually matches and the
+    // volume has room for every file in the folder — a wrong auto-match is
+    // worse than no suggestion, because it silently adopts someone's library
+    // into the wrong series. A zero issue count is a volume ComicVine hasn't
+    // filled in yet, not one with no room.
     const best = found[0];
     const suggested =
-      best && matchTitle(best.title, group.info.series) ? candidateFromMetadata(best) : null;
+      best &&
+      matchTitle(best.title, group.info.series) &&
+      (best.issueCount === 0 || best.issueCount >= group.files.length)
+        ? candidateFromMetadata(best)
+        : null;
 
     add(
       found.slice(0, 10).map(candidateFromMetadata),

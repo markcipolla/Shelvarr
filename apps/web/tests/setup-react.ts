@@ -27,3 +27,9 @@ global.KeyboardEvent = dom.window.KeyboardEvent;
 // Make React available globally
 (global as any).React = React;
 (global as any).ReactDOM = ReactDOM;
+
+// waitFor/findBy give up after 1s by default, which the self-hosted CI runner
+// overshoots under load. Imported dynamically so it loads after the jsdom
+// globals above — a static import would bind `screen` before `document` exists.
+const { configure } = await import('@testing-library/react');
+configure({ asyncUtilTimeout: 5000 });

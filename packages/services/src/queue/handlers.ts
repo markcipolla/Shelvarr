@@ -2176,8 +2176,34 @@ const comicUpdateAllHandler: TaskHandler = async (taskId, onProgress, signal) =>
     onProgress(index + 1, volumeIds.length);
   }
 
-  return { considered: volumeIds.length, refreshed: refreshed.length, failed };
+  return {
+    considered: volumeIds.length,
+    refreshed: refreshed.length,
+    failed,
+    rematching: requeueUnmatchedVolumes(),
+  };
 };
+
+/**
+ * Give every unmatched volume another go at `comic_match`.
+ *
+ * A match task interrupted by a restart, or one that found nothing last time,
+ * otherwise leaves its volume unmatched for good: a rescan skips folders that
+ * already have a placeholder. Skipped while any match is still queued, so a
+ * slow run is never doubled up.
+ */
+function requeueUnmatchedVolumes(): number {
+  const busy = queryOne(
+    `SELECT 1 FROM tasks WHERE type = 'comic_match' AND status IN ('pending', 'running') LIMIT 1`
+  );
+  if (busy) return 0;
+  const rows = query<{ id: number }>(
+    `SELECT id FROM comics
+      WHERE comicvine_id IS NULL AND managed = 1 AND deleted_at IS NULL AND folder IS NOT NULL`
+  );
+  for (const { id } of rows) enqueueTask('comic_match', { volumeId: id });
+  return rows.length;
+}
 
 /**
  * Pick up downloads that were interrupted rather than finished.
@@ -2481,29 +2507,45 @@ const comicMatchHandler: TaskHandler = async (taskId, _onProgress, signal) => {
   if (!volumeRow.folder) return { volumeId: data.volumeId, skipped: true, reason: 'no folder' };
   if (!volumeRow.root_folder_id) return { volumeId: data.volumeId, skipped: true, reason: 'no root folder' };
 
-  // Read actual files from disk so candidateRank can factor in file count.
-  let filesOnDisk: string[] = [];
+  // Re-read the folder the way a library scan does: only comic files count
+  // towards the issue-count check, and the folder and filenames supply the
+  // year and volume number that rank same-named series apart. The title stays
+  // the volume's own, in case someone corrected it by hand.
+  const folder = volumeRow.folder;
+  let scanned: Awaited<ReturnType<typeof findImportGroups>> = [];
   try {
-    filesOnDisk = fs.readdirSync(volumeRow.folder).map((f) => `${volumeRow.folder}/${f}`);
+    scanned = await findImportGroups(folder);
   } catch {
-    // Folder unreadable — proceed without file count hint.
+    // Folder gone or unreadable — match on the title alone.
   }
-
+  const key = comicLibrary.sameFolderKey(folder);
+  const found = scanned.find((g) => comicLibrary.sameFolderKey(g.folder) === key);
   const group = {
-    folder: volumeRow.folder,
-    files: filesOnDisk,
+    folder,
+    files: found?.files ?? [],
     info: {
-      series: volumeRow.title,
       year: null,
       volumeNumber: null,
       specialVersion: null,
       issueNumber: null,
       annual: false,
-    } as const,
+      ...found?.info,
+      series: volumeRow.title,
+    },
   };
 
   const { proposals } = await proposeLibraryImport([group], { signal });
   const proposal = proposals[0];
+
+  // Never asked: ComicVine's hourly quota was spent. Recording that as "no
+  // match" is what left hundreds of volumes unmatched after one big scan, so
+  // wait out the hour and ask again.
+  if (proposal && !proposal.checked) {
+    throw new RateLimitedError(
+      `ComicVine's hourly quota is spent — matching "${volumeRow.title}" later`,
+      COMICVINE_QUOTA_DELAY_MS
+    );
+  }
 
   if (!proposal?.suggested) {
     return { volumeId: data.volumeId, matched: false, title: volumeRow.title };

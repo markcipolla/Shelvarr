@@ -82,8 +82,9 @@ if (canRunTests) {
         attempts++;
         // A short, explicit delay (rather than the generic-429 default of
         // 10 seconds) keeps this test fast and lets the processor finish
-        // rather than lingering for the rest of the suite.
-        if (attempts === 1) throw new RateLimitedError('rate limited', 20);
+        // rather than lingering for the rest of the suite. Long enough that a
+        // slow CI runner can't start the retry before the "pending" check.
+        if (attempts === 1) throw new RateLimitedError('rate limited', 500);
         return { success: true };
       });
 
