@@ -402,6 +402,11 @@ describe('Comic library', () => {
         rootFolderId: elsewhere.id,
         folder: join(root, 'other', 'Saga'),
       });
+      // Unmatched: nothing to refresh from, so it must not take a slot.
+      db.execute(
+        `INSERT INTO comics (title, managed, root_folder_id, folder) VALUES ('Unknown', 1, ?, ?)`,
+        [elsewhere.id, join(root, 'other', 'Unknown')]
+      );
 
       assert.deepStrictEqual(db.getComicVolumeIdsInRootFolder(rootFolderId), [volumeId]);
       assert.deepStrictEqual(

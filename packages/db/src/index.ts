@@ -4303,7 +4303,8 @@ export function getComicVolumesNeedingRefresh(
   const cutoff = Math.floor(Date.now() / 1000) - maxAgeHours * 3600;
   return query<{ id: number }>(
     `SELECT id FROM comics
-      WHERE managed = 1 AND deleted_at IS NULL AND last_cv_fetch <= ?
+      WHERE managed = 1 AND deleted_at IS NULL AND comicvine_id IS NOT NULL
+        AND last_cv_fetch <= ?
         ${rootFolderId === undefined ? '' : 'AND root_folder_id = ?'}
       ORDER BY last_cv_fetch ASC
       LIMIT ?`,
