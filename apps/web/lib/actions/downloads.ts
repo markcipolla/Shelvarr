@@ -701,7 +701,8 @@ export async function saveFlareSolverrSettings(
 export async function testFlareSolverr(
   url: string
 ): Promise<{ success: boolean; version?: string; error?: string }> {
-  const endpoint = url.replace(/\/$/, '') + '/v1';
+  // GET / reports readiness and version; /v1 is POST-only (405 on GET).
+  const endpoint = url.replace(/\/$/, '') + '/';
   try {
     const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) {
