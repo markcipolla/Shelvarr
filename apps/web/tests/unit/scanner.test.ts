@@ -547,6 +547,29 @@ describe('Scanner Service', () => {
       const authors = JSON.parse(books.books[0].authors || '[]');
       assert.deepStrictEqual(authors, ['Book Title']);
     });
+
+    it("should read the organizer's own 'Book 002 - Title' names", async () => {
+      const testLibPath = testDataDir + '/test-library-parse-organized';
+      const fs = await import('fs');
+      // Without the fix this fell back to the series folder and matched book 1.
+      fs.mkdirSync(testLibPath + '/Megan E. OKeefe/The Devoured Worlds', { recursive: true });
+      fs.writeFileSync(testLibPath + '/Megan E. OKeefe/The Devoured Worlds/Book 002 - The Fractured Dark.epub', 'content');
+
+      const libResult = await library.createLibrary({
+        name: 'Test Library Parse Organized',
+        path: testLibPath,
+      });
+
+      assert.ok(libResult.success);
+      assert.ok(libResult.library);
+
+      await scanner.scanLibrary(libResult.library.id);
+
+      const books = await scanner.getBooks({ libraryId: libResult.library.id });
+      assert.strictEqual(books.books.length, 1);
+      assert.strictEqual(books.books[0].title, 'The Fractured Dark');
+      assert.deepStrictEqual(JSON.parse(books.books[0].authors || '[]'), []);
+    });
   });
 
   describe('getBooks', () => {

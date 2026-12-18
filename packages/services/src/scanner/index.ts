@@ -174,6 +174,9 @@ function parseFilename(filePath: string): { title: string; authors: string[] } {
   // Just "Title"
 
   const dashParts = filename.split(' - ').map(s => s.trim()).filter(Boolean);
+  // The organizer's own "Book 002 - Title" names: the prefix is a series
+  // position, not an author or a title, so drop it before guessing.
+  if (dashParts.length === 2 && isGenericTitle(dashParts[0] ?? '')) dashParts.shift();
 
   let parsed: { title: string; authors: string[] };
 
@@ -192,7 +195,7 @@ function parseFilename(filePath: string): { title: string; authors: string[] } {
       parsed = { title: filename, authors: [] };
     }
   } else {
-    parsed = { title: filename, authors: [] };
+    parsed = { title: dashParts[0] ?? filename, authors: [] };
   }
 
   // If the parsed title is still generic (e.g. "Book 001"), use the parent directory name.
