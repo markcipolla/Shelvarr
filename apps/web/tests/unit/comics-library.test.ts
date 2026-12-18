@@ -872,10 +872,22 @@ describe('Comic library', () => {
       assert.strictEqual(proposals[0]!.checked, true);
     });
 
-    it('will not auto-match a volume with fewer issues than files on disk', async () => {
-      // ComicVine's Gear School has one issue; this folder holds two.
+    it('auto-matches a folder holding a few extras beside the issues', async () => {
+      // ComicVine's Gear School has one issue; the folder adds a trade.
+      const folder = seedFolder('Gear School', 'Gear School', 2007);
+      writeFileSync(join(folder, 'Gear School TPB (2007).cbz'), 'x');
+
+      const groups = await importLibrary.findImportGroups(join(root, 'propose'));
+      const proposal = (await importLibrary.proposeLibraryImport(groups)).proposals[0]!;
+
+      assert.strictEqual(proposal.suggested?.comicvineId, 42821);
+    });
+
+    it('will not auto-match a volume far smaller than the folder', async () => {
+      // One issue on ComicVine; three files on disk.
       const folder = seedFolder('Gear School', 'Gear School', 2007);
       writeFileSync(join(folder, 'Gear School (2007) Issue 002.cbz'), 'x');
+      writeFileSync(join(folder, 'Gear School (2007) Issue 003.cbz'), 'x');
 
       const groups = await importLibrary.findImportGroups(join(root, 'propose'));
       const proposal = (await importLibrary.proposeLibraryImport(groups)).proposals[0]!;
