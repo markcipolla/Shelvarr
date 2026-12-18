@@ -239,8 +239,13 @@ function findBookFiles(dir: string, extensions: string[]): string[] {
           }
         }
       }
-    } catch {
-      // Skip directories we can't read
+    } catch (error) {
+      // An unreadable root (stale NFS handle, unmounted share) would look like
+      // an empty library and the scan would delete every book, so fail instead.
+      if (currentDir === dir) {
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new Error(`Cannot read library folder ${dir}: ${reason}`);
+      }
       console.warn(`Cannot read directory: ${currentDir}`);
     }
   }
