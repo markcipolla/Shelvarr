@@ -5,6 +5,8 @@ import {
   searchAllSources,
   searchSource,
   getSearchLinks,
+  parseBorrowBoxLibrary,
+  type SearchLinks,
   getSourceStatuses,
   refreshSourceStatuses,
   checkSourceHealth,
@@ -33,6 +35,8 @@ import {
   setSourceNetworkSettings,
   getFlareSolverrConfig,
   setFlareSolverrConfig,
+  getBorrowBoxLibrary,
+  setBorrowBoxLibrary,
   type DownloadSourceConfig,
   type SourceMirror,
   type FlareSolverrConfig,
@@ -89,11 +93,7 @@ export async function searchDownloadSource(
 /**
  * Get search links for all sources (no API calls, instant)
  */
-export async function getDownloadSearchLinks(query: string): Promise<{
-  zlibrary: string;
-  annas: string;
-  libgen: string;
-}> {
+export async function getDownloadSearchLinks(query: string): Promise<SearchLinks> {
   return getSearchLinks(query);
 }
 
@@ -710,6 +710,30 @@ export async function testFlareSolverr(
     }
     const body = await response.json().catch(() => null);
     return { success: true, version: body?.version };
+  } catch (error) {
+    return { success: false, error: (error as Error).message };
+  }
+}
+
+export async function getBorrowBoxSettings(): Promise<string> {
+  return getBorrowBoxLibrary();
+}
+
+/** Save the library's BorrowBox site; an empty value turns the link off. */
+export async function saveBorrowBoxLibrary(
+  input: string
+): Promise<{ success: boolean; library?: string; error?: string }> {
+  try {
+    const library = input.trim() ? parseBorrowBoxLibrary(input) : '';
+    if (library === null) {
+      return {
+        success: false,
+        error: "Enter your library's BorrowBox address, like yourlibrary.borrowbox.com",
+      };
+    }
+    setBorrowBoxLibrary(library);
+    revalidatePath('/settings');
+    return { success: true, library };
   } catch (error) {
     return { success: false, error: (error as Error).message };
   }

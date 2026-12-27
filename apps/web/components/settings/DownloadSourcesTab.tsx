@@ -22,6 +22,7 @@ import {
 import type { DownloadSourceConfig, SourceMirror, FlareSolverrConfig } from '@/lib/db';
 import type { SourceStatus, ParserHealth } from '@/lib/services/downloads';
 import { SourceStatusBadge } from '@/components/wanted/SourceStatusBadge';
+import { BorrowBoxCard } from './BorrowBoxCard';
 import { useToast } from '@/components/ui/Toast';
 
 interface DownloadSourcesTabProps {
@@ -29,6 +30,7 @@ interface DownloadSourcesTabProps {
   statuses: SourceStatus[];
   mirrors: SourceMirror[];
   flareSolverr: FlareSolverrConfig;
+  borrowBoxLibrary?: string;
 }
 
 type SourceCategory = 'ebook' | 'comic';
@@ -104,7 +106,13 @@ const SOURCES: SourceInfo[] = [
   },
 ];
 
-export function DownloadSourcesTab({ configs, statuses, mirrors, flareSolverr }: DownloadSourcesTabProps) {
+export function DownloadSourcesTab({
+  configs,
+  statuses,
+  mirrors,
+  flareSolverr,
+  borrowBoxLibrary = '',
+}: DownloadSourcesTabProps) {
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
   const [parserHealth, setParserHealth] = useState<ParserHealth[]>([]);
@@ -142,6 +150,16 @@ export function DownloadSourcesTab({ configs, statuses, mirrors, flareSolverr }:
           {refreshing ? 'Refreshing...' : 'Refresh Status'}
         </button>
       </div>
+
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-white">Library Lending</h3>
+          <p className="text-sm text-shelvarr-text-muted mt-0.5">
+            Look for wanted books at your local library
+          </p>
+        </div>
+        <BorrowBoxCard initialLibrary={borrowBoxLibrary} />
+      </section>
 
       {CATEGORIES.map((category) => {
         const sources = SOURCES.filter((source) => source.category === category.id);

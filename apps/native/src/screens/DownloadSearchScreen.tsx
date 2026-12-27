@@ -218,6 +218,16 @@ export default function DownloadSearchScreen({ route }: Props) {
           <>
             <Text style={styles.label}>Quick search links</Text>
             <View style={styles.quickLinks}>
+              {links.borrowbox ? (
+                <TouchableOpacity
+                  style={styles.quickLink}
+                  onPress={() => openLink(links.borrowbox)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.quickLinkText}>BorrowBox</Text>
+                  <Text style={styles.quickLinkArrow}>↗</Text>
+                </TouchableOpacity>
+              ) : null}
               {(['libgen', 'annas', 'zlibrary'] as const).map((src) => (
                 <TouchableOpacity
                   key={src}

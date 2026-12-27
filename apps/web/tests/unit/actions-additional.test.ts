@@ -317,6 +317,43 @@ if (canRunTests) {
       closeDatabase();
     });
 
+    describe('BorrowBox library', () => {
+      it('accepts a name, host or URL and adds an encoded search link', async () => {
+        const { saveBorrowBoxLibrary, getDownloadSearchLinks } = await import(
+          '../../lib/actions/downloads.js'
+        );
+        for (const input of ['MyLib', 'mylib.borrowbox.com', ' https://mylib.borrowbox.com/home?x=1 ']) {
+          assert.deepStrictEqual(await saveBorrowBoxLibrary(input), { success: true, library: 'mylib' });
+        }
+        assert.strictEqual(
+          (await getDownloadSearchLinks('cats & dogs')).borrowbox,
+          'https://mylib.borrowbox.com/search?q=cats%20%26%20dogs'
+        );
+      });
+
+      it('rejects other sites and keeps the saved library', async () => {
+        const { saveBorrowBoxLibrary, getBorrowBoxSettings } = await import(
+          '../../lib/actions/downloads.js'
+        );
+        await saveBorrowBoxLibrary('mylib');
+        for (const input of [
+          'www.borrowbox.com', 'borrowbox.com', 'https://evil.example/mylib.borrowbox.com',
+          'mylib.borrowbox.com.evil.example', 'my lib', 'a.b.borrowbox.com',
+        ]) {
+          assert.strictEqual((await saveBorrowBoxLibrary(input)).success, false, input);
+        }
+        assert.strictEqual(await getBorrowBoxSettings(), 'mylib');
+      });
+
+      it('drops the link when cleared', async () => {
+        const { saveBorrowBoxLibrary, getDownloadSearchLinks } = await import(
+          '../../lib/actions/downloads.js'
+        );
+        assert.strictEqual((await saveBorrowBoxLibrary('  ')).success, true);
+        assert.ok(!('borrowbox' in (await getDownloadSearchLinks('x'))));
+      });
+    });
+
     describe('getDownloadSearchLinks', () => {
       it('should return search links for all sources', async () => {
         const { getDownloadSearchLinks } = await import('../../lib/actions/downloads.js');
