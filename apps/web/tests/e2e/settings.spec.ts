@@ -145,3 +145,32 @@ test.describe('Settings - Download Sources', () => {
     }
   });
 });
+
+test.describe('Settings - Server', () => {
+  test('should save, refuse and reset a server setting', async ({ page }) => {
+    await page.goto('/settings/server');
+
+    const code = page.getByLabel('Sign-in codes last', { exact: true });
+    const save = page.getByRole('button', { name: 'Save changes' });
+
+    await code.fill('5');
+    await save.click();
+    await expect(page.getByText(/must be a whole number from 60/)).toBeVisible();
+
+    await code.fill('900');
+    await save.click();
+    await expect(page.getByText('Server settings saved')).toBeVisible();
+
+    await page.reload();
+    await expect(code).toHaveValue('900');
+
+    await page.getByRole('button', { name: 'Reset Sign-in codes last' }).click();
+    await expect(code).toHaveValue('600');
+  });
+
+  test('should show settings that only the environment can change', async ({ page }) => {
+    await page.goto('/settings/server');
+    await expect(page.getByText('DATA_DIR', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('DATA_DIR')).toHaveCount(0);
+  });
+});

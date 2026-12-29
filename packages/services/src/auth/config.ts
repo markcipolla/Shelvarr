@@ -1,6 +1,8 @@
 import { getSetting, setSetting } from '@shelvarr/db';
 import type { AuthConfig, EmailConfig } from '@shelvarr/types';
 
+import { storedNumber } from '../server-settings/stored';
+
 function envFlag(name: string, fallback: boolean): boolean {
   const raw = process.env[name];
   if (raw === undefined || raw === '') return fallback;
@@ -129,10 +131,14 @@ export function getAuthConfig(): AuthConfig {
     allowSignupDefault: envFlag('SHELVARR_ALLOW_SIGNUP', false),
     // Ten minutes: long enough to fetch an email on another device, short
     // enough that a six-character code is not sitting around to be guessed.
-    loginCodeTtlSeconds: envInt('SHELVARR_LOGIN_CODE_TTL', 10 * 60),
-    sessionTtlSeconds: envInt('SHELVARR_SESSION_TTL', 30 * 24 * 60 * 60),
+    loginCodeTtlSeconds:
+      storedNumber('SHELVARR_LOGIN_CODE_TTL') ?? envInt('SHELVARR_LOGIN_CODE_TTL', 10 * 60),
+    sessionTtlSeconds:
+      storedNumber('SHELVARR_SESSION_TTL') ?? envInt('SHELVARR_SESSION_TTL', 30 * 24 * 60 * 60),
     // Phones sign in rarely and are hard to sign in on; a year is kinder.
-    nativeSessionTtlSeconds: envInt('SHELVARR_NATIVE_SESSION_TTL', 365 * 24 * 60 * 60),
+    nativeSessionTtlSeconds:
+      storedNumber('SHELVARR_NATIVE_SESSION_TTL') ??
+      envInt('SHELVARR_NATIVE_SESSION_TTL', 365 * 24 * 60 * 60),
     email: getEmailConfig(),
   };
 }

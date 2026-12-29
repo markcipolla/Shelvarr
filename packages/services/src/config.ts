@@ -1,6 +1,8 @@
 import type { AppConfig } from '@shelvarr/types';
 import { join } from 'path';
 
+import { storedFlag, storedList, storedText } from './server-settings/stored';
+
 let _config: AppConfig | null = null;
 
 /**
@@ -38,8 +40,21 @@ export function initServiceConfig(config: AppConfig): void {
 /**
  * Get the current service config, reading the environment if nothing has been
  * initialized.
+ *
+ * Values saved in Settings → Server are laid over it on every call, so a
+ * change applies to the next thing that asks rather than the next restart.
  */
 export function getServiceConfig(): AppConfig {
   if (!_config) _config = loadConfigFromEnv();
-  return _config;
+  const { getcomics } = _config;
+  return {
+    ..._config,
+    libraryRoot: storedText('LIBRARY_ROOT') ?? _config.libraryRoot,
+    getcomics: {
+      baseUrl: storedText('GETCOMICS_URL') ?? getcomics.baseUrl,
+      downloadDir: storedText('GETCOMICS_DOWNLOAD_DIR') ?? getcomics.downloadDir,
+      hostPreference: storedList('GETCOMICS_HOST_PREFERENCE') ?? getcomics.hostPreference,
+      renameDownloadedFiles: storedFlag('GETCOMICS_RENAME') ?? getcomics.renameDownloadedFiles,
+    },
+  };
 }

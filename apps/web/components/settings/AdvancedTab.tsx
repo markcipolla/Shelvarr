@@ -187,8 +187,8 @@ export function AdvancedTab({
             ) : (
               'Held in memory only, so a restart empties them.'
             )}{' '}
-            Nothing below <code className="font-mono">{logs.level}</code> is recorded — set{' '}
-            <code className="font-mono">LOG_LEVEL=debug</code> for more.
+            Nothing below <code className="font-mono">{logs.level}</code> is recorded — change
+            the log level in Settings → Server for more.
           </p>
         </div>
 

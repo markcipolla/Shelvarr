@@ -10,6 +10,7 @@
 
 import { execute, getDb, query, queryOne } from '@shelvarr/db';
 
+import { storedFlag } from '../server-settings/stored';
 import { createLogger } from '../utils/logger';
 import { enqueueTask, type TaskType } from './index';
 
@@ -365,8 +366,14 @@ type IntervalHandle = ReturnType<typeof setInterval>;
 
 let timer: IntervalHandle | null = null;
 
+/** Whether recurring jobs may run: Settings → Server, else SCHEDULER_ENABLED. */
+export function isSchedulerEnabled(): boolean {
+  return storedFlag('SCHEDULER_ENABLED') ?? process.env['SCHEDULER_ENABLED'] !== 'false';
+}
+
 /**
- * Start ticking. Safe to call more than once — the second call is a no-op —
+ * Start ticking. The switch is checked on every tick, so turning recurring
+ * jobs on or off needs no restart. Safe to call more than once — the second call is a no-op —
  * and safe to run in several processes, because claiming is atomic.
  */
 export function startScheduler(options: { tickMs?: number } = {}): void {
@@ -376,7 +383,7 @@ export function startScheduler(options: { tickMs?: number } = {}): void {
 
   const tick = () => {
     try {
-      runDueSchedules();
+      if (isSchedulerEnabled()) runDueSchedules();
     } catch (error) {
       log.error('Scheduler tick failed', { error });
     }
@@ -387,7 +394,10 @@ export function startScheduler(options: { tickMs?: number } = {}): void {
   (handle as { unref?: () => void }).unref?.();
   timer = handle;
 
-  log.info('Scheduler started', { tickMs: options.tickMs ?? TICK_MS });
+  log.info('Scheduler started', {
+    tickMs: options.tickMs ?? TICK_MS,
+    enabled: isSchedulerEnabled(),
+  });
 }
 
 export function stopScheduler(): void {
@@ -398,5 +408,5 @@ export function stopScheduler(): void {
 }
 
 export function isSchedulerRunning(): boolean {
-  return timer !== null;
+  return timer !== null && isSchedulerEnabled();
 }

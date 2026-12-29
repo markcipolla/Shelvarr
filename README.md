@@ -196,6 +196,13 @@ existing library rather than rewriting it.
 
 ### Environment variables
 
+Most of these are starting values. **Settings → Server** shows every one that is
+in force and lets an admin change it without a restart; a value saved there wins
+until it is reset. The exceptions, needed before the database is open, are
+`PORT`, `DATA_DIR`, `DB_PATH`, `LOG_FILE`, `SHELVARR_ADMIN_API_TOKEN` and the
+container's `PUID`, `PGID`, `UMASK` and `TZ`. Accounts and mail are under
+**Settings → Users**.
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | 3000 | Server port |

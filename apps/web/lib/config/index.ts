@@ -1,6 +1,6 @@
 import { join } from 'path';
 import { initDatabase } from '@shelvarr/db';
-import { initServiceConfig, loadConfigFromEnv, scheduler } from '@shelvarr/services';
+import { initServiceConfig, loadConfigFromEnv, scheduler, serverSettings } from '@shelvarr/services';
 import { failOrphanedRunningTasks, rebuildRetryQueueFromDatabase } from '@shelvarr/services/queue/index';
 import { configureLogFile, createLogger } from '@shelvarr/services/utils/logger';
 
@@ -40,6 +40,10 @@ const orphanRecoveryDisabled =
   process.env['NEXT_PHASE'] === 'phase-production-build';
 
 if (!orphanRecoveryDisabled) {
+  // The log file is opened before the database, so until here the logger has
+  // only had the environment's level and buffer size to go on.
+  serverSettings.applyLogSettings();
+
   try {
     const failedCount = failOrphanedRunningTasks();
     if (failedCount > 0) {
@@ -71,8 +75,10 @@ if (!orphanRecoveryDisabled) {
 // data and must not start timers, and in tests, which drive the scheduler
 // directly. Claiming is atomic in SQL, so running this in each of several
 // server processes is safe.
+//
+// SCHEDULER_ENABLED is not checked here: it can be overridden in Settings →
+// Server, so the scheduler itself looks before each run.
 const schedulerDisabled =
-  process.env['SCHEDULER_ENABLED'] === 'false' ||
   process.env['NODE_ENV'] === 'test' ||
   process.env['NEXT_PHASE'] === 'phase-production-build';
 
