@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { setOrganizeSettings, type ScheduleView } from '@/lib/actions/settings';
+import { setOrganizeSettings, type FormatPreferenceView, type ScheduleView } from '@/lib/actions/settings';
+import { FormatPreference } from '@/components/settings/FormatPreference';
 import { RecurringJobs } from '@/components/settings/RecurringJobs';
 import { applyTemplate, DEFAULT_ORGANIZE_TEMPLATE, DEFAULT_STANDALONE_TEMPLATE } from '@/lib/services/organizer/template';
 
@@ -15,6 +16,7 @@ interface OrganizeSettings {
 interface OrganizeTabProps {
   settings: OrganizeSettings;
   schedules: ScheduleView[];
+  formats: FormatPreferenceView;
 }
 
 const SAMPLES = [
@@ -56,7 +58,7 @@ const SAMPLES = [
   },
 ];
 
-export function OrganizeTab({ settings, schedules }: OrganizeTabProps) {
+export function OrganizeTab({ settings, schedules, formats }: OrganizeTabProps) {
   const router = useRouter();
   const [template, setTemplate] = useState(settings.template);
   const [standaloneTemplate, setStandaloneTemplate] = useState(settings.standaloneTemplate);
@@ -214,10 +216,13 @@ export function OrganizeTab({ settings, schedules }: OrganizeTabProps) {
         </form>
       </section>
 
+      {/* Favoured formats ------------------------------------------------- */}
+      <FormatPreference media="books" initial={formats} />
+
       {/* Recurring jobs --------------------------------------------------- */}
       <RecurringJobs
         schedules={schedules}
-        blurb="Background jobs Shelvarr runs on a timer. The rename sweep moves files on disk, so it starts switched off."
+        blurb="Background jobs Shelvarr runs on a timer. The rename sweep moves files on disk and the wanted-book search downloads things, so both start switched off."
       />
     </div>
   );

@@ -621,6 +621,63 @@ describe('Comic download retries', () => {
     assert.deepStrictEqual(created[0]!.alternateLinks, [{ host: 'getcomics', link: LINK_B }]);
   });
 
+  describe('favoured comic formats', () => {
+    const post = {
+      id: 1,
+      title: 'Immortal Hulk #1',
+      link: 'https://getcomics.org/marvel/immortal-hulk-1/',
+      date: '2018-06-13T00:00:00',
+      contentHtml:
+        '<p style="text-align: center;"><strong>Immortal Hulk #1</strong><br />' +
+        '<strong>Language :</strong> English | <strong>Year :</strong> 2018</p>' +
+        `<p><div class="aio-button-center"><a href="${LINK_A}" title="DOWNLOAD NOW">DOWNLOAD NOW</a></div>` +
+        `<div class="aio-button-center"><a href="${LINK_B}" title="MIRROR DOWNLOAD">MIRROR DOWNLOAD</a></div>` +
+        '<hr />',
+    };
+    const served = (link: string, filename: string) => () => {
+      const response = fileResponse('comic-bytes', link);
+      response.headers.set('content-disposition', `attachment; filename="${filename}"`);
+      return response;
+    };
+    const queueFrom = async () => {
+      const getcomics = await import('@shelvarr/services/comics/getcomics/index');
+      const [created] = await getcomics.createDownloadsFromPost({ volumeId: 501, post });
+      return created!;
+    };
+
+    afterEach(() => {
+      db.getDb().exec("DELETE FROM settings WHERE key = 'comic_format_preference'");
+    });
+
+    it('takes the mirror serving a cbz, keeping the cbr as the fallback', async () => {
+      stubFetch({
+        [LINK_A]: served(LINK_A, 'Hulk 001.cbr'),
+        [LINK_B]: served(LINK_B, 'Hulk 001.cbz'),
+      });
+      const created = await queueFrom();
+      assert.strictEqual(created.downloadLink, LINK_B);
+      assert.deepStrictEqual(created.alternateLinks, [{ host: 'getcomics', link: LINK_A }]);
+    });
+
+    it('follows the configured order, and stops asking once it has the favourite', async () => {
+      db.setSetting('comic_format_preference', 'cbr, cbz');
+      const { calls } = stubFetch({
+        [LINK_A]: served(LINK_A, 'Hulk 001.cbr'),
+        [LINK_B]: served(LINK_B, 'Hulk 001.cbz'),
+      });
+      assert.strictEqual((await queueFrom()).downloadLink, LINK_A);
+      assert.ok(!calls.includes(LINK_B));
+    });
+
+    it('settles for a cbr when no mirror has better', async () => {
+      stubFetch({
+        [LINK_A]: served(LINK_A, 'Hulk 001.cbr'),
+        [LINK_B]: () => new Response('', { status: 404 }),
+      });
+      assert.strictEqual((await queueFrom()).downloadLink, LINK_A);
+    });
+  });
+
   // Nothing about the library's opinion of a file changes the fact that the
   // bytes are already here. Three identical copies of one 157 MB release is
   // what this costs when the issue it satisfies can't be worked out — see

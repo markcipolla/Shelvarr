@@ -228,6 +228,51 @@ export async function startComicLibraryImport(path: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Favoured download formats
+// ---------------------------------------------------------------------------
+
+export type FormatMedia = 'books' | 'comics';
+
+export interface FormatPreferenceView {
+  /** The favoured formats, best first. */
+  formats: string[];
+  /** The regular choices to offer; `formats` may hold custom ones besides. */
+  options: string[];
+}
+
+export async function getFormatPreferenceSetting(
+  media: FormatMedia
+): Promise<FormatPreferenceView> {
+  const { formatPreference } = await import('@shelvarr/services');
+  return {
+    formats: formatPreference.getFormatPreference(media),
+    options: [...formatPreference.COMMON_FORMATS[media]],
+  };
+}
+
+/** Save the order. An empty list goes back to the default. */
+export async function setFormatPreferenceSetting(
+  media: FormatMedia,
+  formats: string[]
+): Promise<{ success: true; formats: string[] } | { success: false; error: string }> {
+  const { formatPreference } = await import('@shelvarr/services');
+
+  if (!formatPreference.COMMON_FORMATS[media]) {
+    return { success: false, error: 'Unknown media type' };
+  }
+
+  const list = formatPreference.parseFormatList(formats.join(','));
+  const invalid = list.filter((format) => !formatPreference.isPlausibleFormat(format));
+  if (invalid.length > 0) {
+    return { success: false, error: `Not a file extension: ${invalid.join(', ')}` };
+  }
+
+  setSetting(formatPreference.formatPreferenceKey(media), list.join(', '));
+  revalidatePath(media === 'books' ? '/settings/organize' : '/settings/comics');
+  return { success: true, formats: formatPreference.getFormatPreference(media) };
+}
+
+// ---------------------------------------------------------------------------
 // Recurring jobs
 // ---------------------------------------------------------------------------
 

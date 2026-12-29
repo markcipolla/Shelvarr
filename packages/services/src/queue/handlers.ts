@@ -103,6 +103,8 @@ import {
   sourcePolicy,
 } from '../downloads/source-limits';
 import { searchAllSources } from '../downloads/index';
+import { pickBookResult } from '../downloads/pick';
+import { getFormatPreference } from '../utils/format-preference';
 import { buildBookSearchQuery } from '../utils/search-query';
 import { getSourceStatuses, refreshSourceStatuses } from '../downloads/source-status';
 import { applyReorganization, moveFile, generateNewPath, resolveTargetCollision } from '../organizer';
@@ -2328,6 +2330,9 @@ function getDefaultBookLibrary(): { id: number; name: string } | null {
  * unsearched today, with nothing but a person opening the download modal by
  * hand to ever move it along.
  *
+ * Which result it takes is `pickBookResult`'s call: the right book, in the
+ * most favoured format on offer (Settings -> Books).
+ *
  * A book moves to 'searching' as soon as a result is found and its download
  * is queued, so a later sweep doesn't queue the same book a second time
  * while that download is still in flight. A book with no results is left at
@@ -2349,6 +2354,7 @@ const bookSearchAllHandler: TaskHandler = async (taskId, onProgress, signal) => 
     };
   }
 
+  const formats = getFormatPreference('books');
   const wantedBooks = getWantedBooks('wanted').slice(0, data.limit ?? 100);
   onProgress(0, wantedBooks.length);
 
@@ -2364,11 +2370,14 @@ const bookSearchAllHandler: TaskHandler = async (taskId, onProgress, signal) => 
       const searchQuery = buildBookSearchQuery(book.title, book.author);
       const { results } = await searchAllSources(searchQuery, { isbn: book.isbn || undefined });
 
-      if (results.length > 0) {
-        // The sort in searchAllSources already puts the best-status,
-        // best-format-preference, best-title-match result first — no
-        // second ranking pass here.
-        const best = results[0]!;
+      // A copy whose every link already failed is skipped, so the next sweep
+      // moves on to another copy instead of retrying the same one forever.
+      const available = results.filter(
+        (result) => result.md5 && !bookBlocklistContains(`${result.source}:${result.md5}`)
+      );
+      const best = pickBookResult(available, book, formats);
+
+      if (best) {
         updateWantedBook(book.id, { status: 'searching' });
         enqueueTask('download', {
           source: best.source,

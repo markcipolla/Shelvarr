@@ -9,6 +9,7 @@ import { searchAnnas, getAnnasSearchUrl, type AnnasResult } from './annas';
 import { searchLibGen, getLibGenSearchUrl, type LibGenResult } from './libgen';
 import { getSourceStatuses } from './source-status';
 import { SourceBlockedError, SourceParseError } from './challenge';
+import { formatRank, getFormatPreference } from '../utils/format-preference';
 import { isSourceEnabled, getDownloadSourceConfig } from '@shelvarr/db';
 
 // Per-source networking (E1-7): the proxy and User-Agent settings live with
@@ -112,21 +113,6 @@ export function parseSizeToBytes(size: string): number | null {
   if (!Number.isFinite(value) || multiplier === undefined) return null;
 
   return Math.round(value * multiplier);
-}
-
-// Format preference, applied only as a sort tie-break (never a filter):
-// epub > mobi/azw3 > pdf > everything else. Extensions not listed here
-// (including the literal "unknown" some parsers fall back to) rank last.
-const FORMAT_RANK: Record<string, number> = {
-  epub: 0,
-  mobi: 1,
-  azw3: 1,
-  pdf: 2,
-};
-const UNRANKED_FORMAT_RANK = 99;
-
-function formatRank(extension: string): number {
-  return FORMAT_RANK[extension.toLowerCase()] ?? UNRANKED_FORMAT_RANK;
 }
 
 /**
@@ -275,7 +261,8 @@ export async function searchAllSources(
   });
 
   // Sort results: prefer sources that are 'up', then by relevance (title
-  // match), then by format preference (epub > mobi/azw3 > pdf > other).
+  // match), then by the format preference set in Settings -> Books.
+  const preference = getFormatPreference('books');
   filteredResults.sort((a, b) => {
     // Status priority: up > degraded > down > unknown
     const statusPriority = { up: 0, degraded: 1, down: 2, unknown: 3 };
@@ -296,7 +283,7 @@ export async function searchAllSources(
     }
 
     // Then by format preference (tie-break only — never filters results out)
-    return formatRank(a.extension) - formatRank(b.extension);
+    return formatRank(a.extension, preference) - formatRank(b.extension, preference);
   });
 
   return { results: filteredResults, blockedSources };
