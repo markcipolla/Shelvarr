@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { setOrganizeSettings, type ScheduleView } from '@/lib/actions/settings';
+import { setOrganizeSettings, type FormatPreferenceView, type ScheduleView } from '@/lib/actions/settings';
 import { FormatPreference } from '@/components/settings/FormatPreference';
 import { RecurringJobs } from '@/components/settings/RecurringJobs';
 import { applyTemplate, DEFAULT_ORGANIZE_TEMPLATE, DEFAULT_STANDALONE_TEMPLATE } from '@/lib/services/organizer/template';
@@ -16,8 +16,7 @@ interface OrganizeSettings {
 interface OrganizeTabProps {
   settings: OrganizeSettings;
   schedules: ScheduleView[];
-  /** Favoured download formats, comma-separated, best first. */
-  formats: string;
+  formats: FormatPreferenceView;
 }
 
 const SAMPLES = [
@@ -218,7 +217,7 @@ export function OrganizeTab({ settings, schedules, formats }: OrganizeTabProps) 
       </section>
 
       {/* Favoured formats ------------------------------------------------- */}
-      <FormatPreference media="books" initialValue={formats} />
+      <FormatPreference media="books" initial={formats} />
 
       {/* Recurring jobs --------------------------------------------------- */}
       <RecurringJobs

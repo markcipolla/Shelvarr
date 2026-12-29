@@ -32,23 +32,23 @@ describe('format preference', () => {
   });
 
   it('defaults to epub for books and cbz for comics', async () => {
-    assert.match(await getFormatPreferenceSetting('books'), /^epub,/);
-    assert.match(await getFormatPreferenceSetting('comics'), /^cbz,/);
+    assert.strictEqual((await getFormatPreferenceSetting('books')).formats[0], 'epub');
+    assert.strictEqual((await getFormatPreferenceSetting('comics')).formats[0], 'cbz');
   });
 
-  it('saves each list separately, refuses typos, and resets on blank', async () => {
-    const original = await getFormatPreferenceSetting('books');
-    assert.deepStrictEqual(await setFormatPreferenceSetting('books', 'PDF,epub'), {
+  it('saves each list separately, custom formats included, and resets on empty', async () => {
+    const original = (await getFormatPreferenceSetting('books')).formats;
+    assert.deepStrictEqual(await setFormatPreferenceSetting('books', ['.FB2', 'epub']), {
       success: true,
-      value: 'pdf, epub',
+      formats: ['fb2', 'epub'],
     });
-    assert.match(await getFormatPreferenceSetting('comics'), /^cbz,/);
+    assert.strictEqual((await getFormatPreferenceSetting('comics')).formats[0], 'cbz');
 
-    const refused = await setFormatPreferenceSetting('books', 'ebup, epub');
-    assert.ok(!refused.success && refused.error.includes('ebup'));
-    assert.strictEqual(await getFormatPreferenceSetting('books'), 'pdf, epub');
+    const refused = await setFormatPreferenceSetting('books', ['not a format']);
+    assert.ok(!refused.success && refused.error.includes('not a format'));
+    assert.deepStrictEqual((await getFormatPreferenceSetting('books')).formats, ['fb2', 'epub']);
 
-    await setFormatPreferenceSetting('books', '');
-    assert.strictEqual(await getFormatPreferenceSetting('books'), original);
+    await setFormatPreferenceSetting('books', []);
+    assert.deepStrictEqual((await getFormatPreferenceSetting('books')).formats, original);
   });
 });

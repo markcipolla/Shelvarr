@@ -233,34 +233,43 @@ export async function startComicLibraryImport(path: string) {
 
 export type FormatMedia = 'books' | 'comics';
 
-/** The favoured formats, best first, as the comma-separated list being edited. */
-export async function getFormatPreferenceSetting(media: FormatMedia): Promise<string> {
-  const { formatPreference } = await import('@shelvarr/services');
-  return formatPreference.getFormatPreference(media).join(', ');
+export interface FormatPreferenceView {
+  /** The favoured formats, best first. */
+  formats: string[];
+  /** The regular choices to offer; `formats` may hold custom ones besides. */
+  options: string[];
 }
 
-/** Save the list. An empty one goes back to the default. */
+export async function getFormatPreferenceSetting(
+  media: FormatMedia
+): Promise<FormatPreferenceView> {
+  const { formatPreference } = await import('@shelvarr/services');
+  return {
+    formats: formatPreference.getFormatPreference(media),
+    options: [...formatPreference.COMMON_FORMATS[media]],
+  };
+}
+
+/** Save the order. An empty list goes back to the default. */
 export async function setFormatPreferenceSetting(
   media: FormatMedia,
-  list: string
-): Promise<{ success: true; value: string } | { success: false; error: string }> {
+  formats: string[]
+): Promise<{ success: true; formats: string[] } | { success: false; error: string }> {
   const { formatPreference } = await import('@shelvarr/services');
 
-  const known = formatPreference.KNOWN_FORMATS[media];
-  if (!known) return { success: false, error: 'Unknown media type' };
-
-  const formats = formatPreference.parseFormatList(list);
-  const unknown = formats.filter((format) => !known.includes(format));
-  if (unknown.length > 0) {
-    return {
-      success: false,
-      error: `Unknown format: ${unknown.join(', ')}. Choose from ${known.join(', ')}.`,
-    };
+  if (!formatPreference.COMMON_FORMATS[media]) {
+    return { success: false, error: 'Unknown media type' };
   }
 
-  setSetting(formatPreference.formatPreferenceKey(media), formats.join(', '));
+  const list = formatPreference.parseFormatList(formats.join(','));
+  const invalid = list.filter((format) => !formatPreference.isPlausibleFormat(format));
+  if (invalid.length > 0) {
+    return { success: false, error: `Not a file extension: ${invalid.join(', ')}` };
+  }
+
+  setSetting(formatPreference.formatPreferenceKey(media), list.join(', '));
   revalidatePath(media === 'books' ? '/settings/organize' : '/settings/comics');
-  return { success: true, value: await getFormatPreferenceSetting(media) };
+  return { success: true, formats: formatPreference.getFormatPreference(media) };
 }
 
 // ---------------------------------------------------------------------------

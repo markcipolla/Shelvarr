@@ -1,7 +1,7 @@
 /**
  * Which file formats to favour when a search offers a choice.
  *
- * One comma-separated, ordered list each for books and comics, edited in
+ * One ordered list each (stored comma-separated) for books and comics, edited in
  * Settings. It is a preference, never a filter: a format that isn't listed
  * ranks last but is still taken when it is all there is.
  */
@@ -15,8 +15,8 @@ export const DEFAULT_FORMAT_PREFERENCE: Record<FormatMedia, string> = {
   comics: 'cbz, cbr, pdf',
 };
 
-/** Formats that can be asked for — the ones the scanners will pick up. */
-export const KNOWN_FORMATS: Record<FormatMedia, readonly string[]> = {
+/** Offered as choices in Settings — the ones the scanners pick up. Others can be typed in. */
+export const COMMON_FORMATS: Record<FormatMedia, readonly string[]> = {
   books: ['epub', 'pdf', 'mobi', 'azw', 'azw3', 'cbz', 'cbr'],
   comics: ['cbz', 'zip', 'cbr', 'rar', 'cb7', '7z', 'cbt', 'epub', 'pdf'],
 };
@@ -33,6 +33,11 @@ function normaliseFormat(format: string): string {
 /** Split a comma-separated list into lowercase extensions, without repeats. */
 export function parseFormatList(list: string): string[] {
   return [...new Set(list.split(',').map(normaliseFormat).filter(Boolean))];
+}
+
+/** Whether this could be a file extension at all, for entries typed by hand. */
+export function isPlausibleFormat(format: string): boolean {
+  return /^[a-z0-9]{1,10}$/.test(format);
 }
 
 export function formatPreferenceKey(media: FormatMedia): string {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   startComicLibraryImport,
+  type FormatPreferenceView,
   type ScheduleView,
 } from '@/lib/actions/settings';
 import {
@@ -47,8 +48,7 @@ export function ComicsTab({
 }: {
   settings: ComicsSettings;
   schedules: ScheduleView[];
-  /** Favoured download formats, comma-separated, best first. */
-  formats: string;
+  formats: FormatPreferenceView;
 }) {
   const router = useRouter();
 
@@ -146,7 +146,7 @@ export function ComicsTab({
       </section>
 
       {/* Favoured formats ------------------------------------------------- */}
-      <FormatPreference media="comics" initialValue={formats} />
+      <FormatPreference media="comics" initial={formats} />
 
       {/* Recurring jobs --------------------------------------------------- */}
       <RecurringJobs

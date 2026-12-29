@@ -5,9 +5,9 @@ import React from 'react';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-type Result = { success: true; value: string } | { success: false; error: string };
+type Result = { success: true; formats: string[] } | { success: false; error: string };
 const save = mock.fn(
-  async (_media: string, _list: string): Promise<Result> => ({ success: true, value: 'pdf, epub' })
+  async (_media: string, formats: string[]): Promise<Result> => ({ success: true, formats })
 );
 
 mock.module('../../../lib/actions/settings.js', {
@@ -22,24 +22,40 @@ describe('FormatPreference', () => {
     save.mock.resetCalls();
   });
 
-  it('saves the list and shows it as stored', async () => {
-    render(<FormatPreference media="books" initialValue="epub, pdf" />);
-    const input = screen.getByRole('textbox') as HTMLInputElement;
-    await userEvent.clear(input);
-    await userEvent.type(input, 'PDF,.epub');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  const INITIAL = { formats: ['epub', 'pdf'], options: ['epub', 'pdf', 'mobi'] };
+  const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+
+  it('selects, deselects and reorders the regular formats', async () => {
+    render(<FormatPreference media="books" initial={INITIAL} />);
+    await click('mobi');
+    await click('Move mobi earlier');
+    await click('epub');
+    await click('Save formats');
 
     await screen.findByText('Formats saved.');
-    assert.deepStrictEqual(save.mock.calls[0]!.arguments, ['books', 'PDF,.epub']);
-    assert.strictEqual(input.value, 'pdf, epub');
+    assert.deepStrictEqual(save.mock.calls[0]!.arguments, ['books', ['mobi', 'pdf']]);
+    // Deselected, but still on offer.
+    assert.strictEqual(
+      screen.getByRole('button', { name: 'epub' }).getAttribute('aria-pressed'),
+      'false'
+    );
   });
 
-  it('says why a list was refused, and keeps what was typed', async () => {
-    save.mock.mockImplementationOnce(async () => ({ success: false, error: 'Unknown format: ebup.' }));
-    render(<FormatPreference media="books" initialValue="ebup" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  it('takes a custom format, once', async () => {
+    render(<FormatPreference media="books" initial={INITIAL} />);
+    const input = screen.getByLabelText('Custom format');
+    await userEvent.type(input, '.FB2{Enter}');
+    await userEvent.type(input, 'fb2{Enter}');
+    await click('Save formats');
 
-    await screen.findByText('Unknown format: ebup.');
-    assert.strictEqual((screen.getByRole('textbox') as HTMLInputElement).value, 'ebup');
+    await screen.findByText('Formats saved.');
+    assert.deepStrictEqual(save.mock.calls[0]!.arguments[1], ['epub', 'pdf', 'fb2']);
+  });
+
+  it('refuses a custom entry that is not an extension', async () => {
+    render(<FormatPreference media="books" initial={INITIAL} />);
+    await userEvent.type(screen.getByLabelText('Custom format'), 'e pub{Enter}');
+    await screen.findByText(/Enter one file extension/);
+    assert.strictEqual(screen.queryByRole('button', { name: 'e pub' }), null);
   });
 });
