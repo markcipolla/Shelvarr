@@ -37,7 +37,9 @@ phone with [Stackarr](#android-app), the companion Android app.
 - **Tidy files.** Rename and move books to a template, and find duplicates by
   file hash.
 - **A wanted list.** Keep track of the books you're after and search Z-Library,
-  Anna's Archive and Library Genesis for them.
+  Anna's Archive and Library Genesis for them — by hand, or on a timer once you
+  switch the search job on in Settings → Books. It takes your favoured format
+  (epub first, by default) when there's a choice.
 - **Read anywhere.** An EPUB reader in the browser, with your place kept per
   person. Hardcover's reading statuses come across too.
 

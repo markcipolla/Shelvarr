@@ -10,6 +10,7 @@
  */
 
 import { existsSync } from 'fs';
+import { extname } from 'path';
 
 import {
   addToComicBlocklist,
@@ -31,6 +32,7 @@ import type {
 } from '@shelvarr/types';
 
 import { getServiceConfig } from '../../config';
+import { formatRank, getFormatPreference } from '../../utils/format-preference';
 import { createLogger } from '../../utils/logger';
 import { generateIssueName } from '../naming';
 import { LinkBrokenError, isResolvable, resolveDownload } from './clients';
@@ -189,8 +191,8 @@ interface WorkingLink {
   link: string;
   group: DownloadGroup;
   /**
-   * The group's remaining candidates, in host-preference order. They are not
-   * probed — that would cost a request each for links most downloads never
+   * The group's other usable candidates, in host-preference order. Mostly
+   * unprobed — that would cost a request each for links most downloads never
    * need — but they are recorded so the download can fall back if this one
    * dies before the file lands.
    */
@@ -226,6 +228,12 @@ interface LinkSearchResult {
 /**
  * Try each link in a group, in host-preference order, until one resolves.
  * Dead links are blocklisted so later searches skip them.
+ *
+ * GetComics doesn't say what format a link serves; only resolving it does. So
+ * when the first working link turns out not to be the most favoured format
+ * (Settings -> Comics), the rest are asked too and the best one wins. A link
+ * already in the top format, or whose filename doesn't say, settles it there
+ * and costs no further requests.
  */
 async function findWorkingLink(
   group: DownloadGroup,
@@ -241,19 +249,19 @@ async function findWorkingLink(
     for (const link of links) candidates.push({ host, link });
   }
 
-  let working: WorkingLink | null = null;
+  const preference = getFormatPreference('comics');
+  let best: { candidate: ComicDownloadLink; rank: number } | null = null;
   let transient = false;
 
-  for (const [index, { host, link }] of candidates.entries()) {
+  for (const { host, link } of candidates) {
     if (comicBlocklistContains(link)) continue;
 
     try {
-      await resolveDownload(host, link, signal);
-      const alternates = candidates
-        .slice(index + 1)
-        .filter((candidate) => !comicBlocklistContains(candidate.link));
-      working = { host, link, group, alternates };
-      break;
+      const { filename } = await resolveDownload(host, link, signal);
+      const format = extname(filename);
+      const rank = formatRank(format, preference);
+      if (!best || (format && rank < best.rank)) best = { candidate: { host, link }, rank };
+      if (rank === 0 || !format) break;
     } catch (error) {
       if (error instanceof LinkBrokenError) {
         log.info('Blocklisting broken link', { link, reason: error.message });
@@ -272,8 +280,20 @@ async function findWorkingLink(
       // Rate limits and transient failures shouldn't poison the link.
       transient = true;
       log.warn('Link resolution failed', { link, error });
+      // There is already something to download; don't press a host that is
+      // struggling just to find a nicer format.
+      if (best) break;
     }
   }
+
+  const chosen = best?.candidate ?? null;
+  const working: WorkingLink | null = chosen && {
+    ...chosen,
+    group,
+    alternates: candidates.filter(
+      ({ link }) => link !== chosen.link && !comicBlocklistContains(link)
+    ),
+  };
 
   log.info('Host coverage', {
     hostsOffered,

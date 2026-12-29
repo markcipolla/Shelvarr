@@ -73,7 +73,7 @@ if (canRunTests) {
   process.env['DATA_DIR'] = testDir;
   process.env['DB_PATH'] = join(testDir, 'test.db');
 
-  const { initDatabase, closeDatabase, execute, queryOne } = await import('../../lib/db/index.js');
+  const { initDatabase, closeDatabase, execute, queryOne, setSetting, addToBookBlocklist } = await import('../../lib/db/index.js');
   const { createTask, runTask, getTask, registerTaskHandler } = await import('../../lib/services/queue/index.js');
   const { registerAllHandlers } = await import('../../lib/services/queue/handlers.js');
 
@@ -90,6 +90,8 @@ if (canRunTests) {
       execute('DELETE FROM tasks', []);
       execute('DELETE FROM wanted_books', []);
       execute('DELETE FROM libraries', []);
+      execute('DELETE FROM book_blocklist', []);
+      execute("DELETE FROM settings WHERE key = 'book_format_preference'", []);
       resultsByQuery = new Map();
       throwingQueries = new Set();
       searchCalls = [];
@@ -207,6 +209,71 @@ if (canRunTests) {
       assert.strictEqual(blocked?.status, 'wanted');
       const findable = queryOne<{ status: string }>('SELECT status FROM wanted_books WHERE id = ?', [2]);
       assert.strictEqual(findable?.status, 'searching');
+    });
+
+    function result(md5: string, extension: string, extra: Partial<MockDownloadResult> = {}): MockDownloadResult {
+      return {
+        id: `libgen-${md5}`,
+        source: 'libgen',
+        title: 'The Fifth Season',
+        author: 'Jemisin, N.K.',
+        extension,
+        size: '2 MB',
+        searchUrl: 'https://libgen.example/search',
+        md5,
+        ...extra,
+      };
+    }
+
+    /** Sweep one wanted book over `results` and say which copy was queued. */
+    async function pickedFrom(results: MockDownloadResult[]): Promise<string | null> {
+      addBookLibrary();
+      addWantedBook(1, 'The Fifth Season', 'N.K. Jemisin');
+      resultsByQuery.set('The Fifth Season N.K. Jemisin', results);
+
+      // Read the queued config as the download starts: finishing overwrites it.
+      let md5: string | null = null;
+      registerTaskHandler('download', async (taskId) => {
+        const row = queryOne<{ result: string }>('SELECT result FROM tasks WHERE id = ?', [taskId]);
+        md5 = (JSON.parse(row!.result) as { md5: string }).md5;
+        return { stub: true };
+      });
+      try {
+        await runTask(createTask('book_search_all', {}).id);
+      } finally {
+        registerTaskHandler('download', mockDownloadHandler);
+      }
+      return md5;
+    }
+
+    it('takes an epub over a pdf the search ranked higher', async () => {
+      assert.strictEqual(await pickedFrom([result('p', 'pdf'), result('e', 'EPUB')]), 'e');
+    });
+
+    it('follows the configured format order', async () => {
+      setSetting('book_format_preference', 'pdf, epub');
+      assert.strictEqual(await pickedFrom([result('e', 'epub'), result('p', 'pdf')]), 'p');
+    });
+
+    it('settles for an unlisted format when that is all there is', async () => {
+      setSetting('book_format_preference', 'epub');
+      assert.strictEqual(await pickedFrom([result('m', 'mobi')]), 'm');
+    });
+
+    it('never takes the wrong book for the sake of its format', async () => {
+      assert.strictEqual(
+        await pickedFrom([
+          result('other', 'epub', { title: 'The Obelisk Gate' }),
+          result('namesake', 'epub', { author: 'Someone Else' }),
+          result('right', 'pdf'),
+        ]),
+        'right'
+      );
+    });
+
+    it('moves on from a copy whose links are all dead', async () => {
+      addToBookBlocklist({ downloadUrl: 'libgen:dead', reason: 'no-working-links' });
+      assert.strictEqual(await pickedFrom([result('dead', 'epub'), result('p', 'pdf')]), 'p');
     });
 
     it('is a clean no-op with a reason when there is no book library', async () => {

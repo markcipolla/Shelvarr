@@ -54,6 +54,7 @@ mock.module('../../../lib/actions/comics.js', {
 mock.module('../../../lib/actions/settings.js', {
   namedExports: {
     startComicLibraryImport: mock.fn(async () => ({ success: true })),
+    setFormatPreferenceSetting: mock.fn(async () => ({ success: true, value: '' })),
     runScheduleNowAction: mock.fn(async () => ({ success: true })),
     setScheduleEnabledAction: mock.fn(async () => ({ success: true })),
     setScheduleIntervalAction: mock.fn(async () => ({ success: true })),
@@ -80,7 +81,7 @@ describe('ComicsTab duplicates', () => {
       unresolved: [],
     }));
 
-    render(<ComicsTab settings={SETTINGS} schedules={[]} />);
+    render(<ComicsTab settings={SETTINGS} schedules={[]} formats="cbz, cbr, pdf" />);
     await userEvent.click(screen.getByRole('button', { name: /tidy duplicates/i }));
 
     await waitFor(() => screen.getByText(/Removed 3 duplicate volumes/));
@@ -96,7 +97,7 @@ describe('ComicsTab duplicates', () => {
       ],
     }));
 
-    render(<ComicsTab settings={SETTINGS} schedules={[]} />);
+    render(<ComicsTab settings={SETTINGS} schedules={[]} formats="cbz, cbr, pdf" />);
     await userEvent.click(screen.getByRole('button', { name: /tidy duplicates/i }));
 
     await waitFor(() => screen.getByText(/\/comics\/Saga.*\/comics\/Saga \(2012\)/));
@@ -132,7 +133,7 @@ describe('ComicsTab duplicate files', () => {
       bytes: 41481590,
     }));
 
-    render(<ComicsTab settings={SETTINGS} schedules={[]} />);
+    render(<ComicsTab settings={SETTINGS} schedules={[]} formats="cbz, cbr, pdf" />);
     assert.strictEqual(
       screen.queryByRole('button', { name: /delete/i }),
       null,
@@ -159,7 +160,7 @@ describe('ComicsTab duplicate files', () => {
       bytes: 0,
     }));
 
-    render(<ComicsTab settings={SETTINGS} schedules={[]} />);
+    render(<ComicsTab settings={SETTINGS} schedules={[]} formats="cbz, cbr, pdf" />);
     await userEvent.click(screen.getByRole('button', { name: /find duplicate files/i }));
 
     await waitFor(() => screen.getByText(/no file is held twice/i));

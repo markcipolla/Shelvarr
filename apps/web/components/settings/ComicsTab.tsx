@@ -13,6 +13,7 @@ import {
   type DuplicateComicFileView,
   type UnresolvedComicDuplicate,
 } from '@/lib/actions/comics';
+import { FormatPreference } from '@/components/settings/FormatPreference';
 import { RecurringJobs } from '@/components/settings/RecurringJobs';
 import { FolderPicker } from '@/components/ui/FolderPicker';
 
@@ -42,9 +43,12 @@ const inputClass =
 export function ComicsTab({
   settings,
   schedules,
+  formats,
 }: {
   settings: ComicsSettings;
   schedules: ScheduleView[];
+  /** Favoured download formats, comma-separated, best first. */
+  formats: string;
 }) {
   const router = useRouter();
 
@@ -140,6 +144,9 @@ export function ComicsTab({
           page. Each volume gets its own folder underneath one.
         </p>
       </section>
+
+      {/* Favoured formats ------------------------------------------------- */}
+      <FormatPreference media="comics" initialValue={formats} />
 
       {/* Recurring jobs --------------------------------------------------- */}
       <RecurringJobs

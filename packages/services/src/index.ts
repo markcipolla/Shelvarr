@@ -67,6 +67,7 @@ export { getReadingUserId, SHARED_USER_ID } from './reading-user';
 
 // Utils
 export * as authors from './utils/authors';
+export * as formatPreference from './utils/format-preference';
 export * as logger from './utils/logger';
 export * as sanitize from './utils/sanitize';
 export { pace, paceSource, parseRetryAfter } from './utils/pacing';

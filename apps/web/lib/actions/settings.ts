@@ -228,6 +228,42 @@ export async function startComicLibraryImport(path: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Favoured download formats
+// ---------------------------------------------------------------------------
+
+export type FormatMedia = 'books' | 'comics';
+
+/** The favoured formats, best first, as the comma-separated list being edited. */
+export async function getFormatPreferenceSetting(media: FormatMedia): Promise<string> {
+  const { formatPreference } = await import('@shelvarr/services');
+  return formatPreference.getFormatPreference(media).join(', ');
+}
+
+/** Save the list. An empty one goes back to the default. */
+export async function setFormatPreferenceSetting(
+  media: FormatMedia,
+  list: string
+): Promise<{ success: true; value: string } | { success: false; error: string }> {
+  const { formatPreference } = await import('@shelvarr/services');
+
+  const known = formatPreference.KNOWN_FORMATS[media];
+  if (!known) return { success: false, error: 'Unknown media type' };
+
+  const formats = formatPreference.parseFormatList(list);
+  const unknown = formats.filter((format) => !known.includes(format));
+  if (unknown.length > 0) {
+    return {
+      success: false,
+      error: `Unknown format: ${unknown.join(', ')}. Choose from ${known.join(', ')}.`,
+    };
+  }
+
+  setSetting(formatPreference.formatPreferenceKey(media), formats.join(', '));
+  revalidatePath(media === 'books' ? '/settings/organize' : '/settings/comics');
+  return { success: true, value: await getFormatPreferenceSetting(media) };
+}
+
+// ---------------------------------------------------------------------------
 // Recurring jobs
 // ---------------------------------------------------------------------------
 
