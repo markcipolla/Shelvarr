@@ -50,6 +50,9 @@ export * as backup from './backup/index';
 // Admin diagnostics: logs, status, and the MCP server in front of them
 export * as admin from './admin/index';
 
+// Settings → Server: environment configuration, editable at runtime
+export * as serverSettings from './server-settings/index';
+
 // User accounts and passwordless authentication
 export * as auth from './auth/index';
 export {

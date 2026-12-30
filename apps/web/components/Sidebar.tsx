@@ -160,14 +160,16 @@ export function Sidebar({ counts }: SidebarProps) {
   );
 }
 
-// Mobile menu toggle button - to be placed in the main content area
+// Mobile menu toggle button. It floats over the sticky page header (z-30), which
+// comes later in the DOM and would paint over it at an equal z-index, but stays
+// below the sidebar's backdrop (z-40).
 export function MobileMenuButton() {
   const { openMobile } = useSidebar();
 
   return (
     <button
       onClick={openMobile}
-      className="lg:hidden fixed top-4 left-4 z-30 p-2 rounded-lg bg-shelvarr-surface border border-shelvarr-border text-shelvarr-text-muted hover:text-shelvarr-text hover:bg-shelvarr-surface-light transition-colors"
+      className="lg:hidden fixed top-3 left-4 z-[35] p-2 rounded-lg bg-shelvarr-surface border border-shelvarr-border text-shelvarr-text-muted hover:text-shelvarr-text hover:bg-shelvarr-surface-light transition-colors"
       aria-label="Open menu"
     >
       <MenuIcon className="w-6 h-6" />

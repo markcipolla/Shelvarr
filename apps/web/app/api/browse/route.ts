@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readdirSync, statSync, type Dirent } from 'fs';
 import { resolve, join, dirname } from 'path';
-import config from '@/lib/config';
-import { validateApiAuth } from '@shelvarr/services';
+import '@/lib/config';
+import { getServiceConfig, validateApiAuth } from '@shelvarr/services';
 
 /**
  * The deepest existing directory at or above `startPath`. A half-typed path
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const searchParams = request.nextUrl.searchParams;
-    const requestedPath = searchParams.get('path') || config.libraryRoot || '/';
+    const requestedPath = searchParams.get('path') || getServiceConfig().libraryRoot || '/';
 
     const absPath = nearestExistingDirectory(resolve(requestedPath));
     if (!absPath) {

@@ -75,20 +75,27 @@ function isLogLevel(value: unknown): value is LogLevel {
  * Without the check a typo such as `LOG_LEVEL=verbose` compared as undefined
  * and silently muted every line.
  */
-const currentLevel: LogLevel = (() => {
+const environmentLevel: LogLevel = (() => {
   const raw = process.env['LOG_LEVEL']?.trim().toLowerCase();
   return isLogLevel(raw) ? raw : 'info';
 })();
 
+function currentLevel(): LogLevel {
+  return host[OVERRIDES_KEY]?.level ?? environmentLevel;
+}
+
 function shouldLog(level: LogLevel): boolean {
-  return LOG_LEVELS[level] >= LOG_LEVELS[currentLevel];
+  return LOG_LEVELS[level] >= LOG_LEVELS[currentLevel()];
 }
 
 /** How many lines the buffer holds before the oldest start falling off. */
 const DEFAULT_BUFFER_SIZE = 2000;
-const MAX_BUFFER_SIZE = 50000;
+export const MAX_BUFFER_SIZE = 50000;
 
 function resolveBufferSize(): number {
+  const override = host[OVERRIDES_KEY]?.bufferSize;
+  if (typeof override === 'number') return Math.min(override, MAX_BUFFER_SIZE);
+
   const raw = process.env['LOG_BUFFER_SIZE'];
   if (raw === undefined) return DEFAULT_BUFFER_SIZE;
   const parsed = Number.parseInt(raw, 10);
@@ -163,6 +170,8 @@ type ConsoleFn = (...args: unknown[]) => void;
  */
 const BUFFER_KEY = Symbol.for('shelvarr.logBuffer');
 const FILE_KEY = Symbol.for('shelvarr.logFile');
+/** Values saved in Settings → Server, which win over the environment's. */
+const OVERRIDES_KEY = Symbol.for('shelvarr.loggerOverrides');
 const CONSOLE_KEY = Symbol.for('shelvarr.consoleCapture');
 /** Set while a logger writes its own line to the console, so the capture skips it. */
 const WRITING_KEY = Symbol.for('shelvarr.loggerWriting');
@@ -170,6 +179,7 @@ const WRITING_KEY = Symbol.for('shelvarr.loggerWriting');
 type LoggerHost = typeof globalThis & {
   [BUFFER_KEY]?: RingBuffer;
   [FILE_KEY]?: FileSink;
+  [OVERRIDES_KEY]?: { level?: LogLevel | null; bufferSize?: number | null };
   [CONSOLE_KEY]?: Partial<Record<ConsoleMethod, ConsoleFn>>;
   [WRITING_KEY]?: boolean;
 };
@@ -265,8 +275,31 @@ export function getLogBufferStats(): LogBufferStats {
     recorded: buffer.sequence,
     restored: buffer.restored,
     file: host[FILE_KEY]?.path ?? null,
-    level: currentLevel,
+    level: currentLevel(),
   };
+}
+
+/** Override LOG_LEVEL from here on. Null goes back to the environment's. */
+export function setLogLevel(level: LogLevel | null): void {
+  host[OVERRIDES_KEY] = { ...host[OVERRIDES_KEY], level: isLogLevel(level) ? level : null };
+}
+
+/** Override LOG_BUFFER_SIZE, keeping the newest lines that fit. Null goes back. */
+export function setLogBufferSize(size: number | null): void {
+  host[OVERRIDES_KEY] = { ...host[OVERRIDES_KEY], bufferSize: size };
+
+  const old = getBuffer();
+  if (old.capacity === resolveBufferSize()) return;
+
+  const lines = readLogBuffer();
+  const resized = createBuffer();
+  const kept = resized.capacity > 0 ? lines.slice(-resized.capacity) : [];
+  for (const entry of kept) push(resized, entry);
+  resized.sequence = old.sequence;
+  resized.historyRestored = old.historyRestored;
+  // Restored lines are the oldest, so they are the first to be dropped.
+  resized.restored = Math.max(0, old.restored - (lines.length - kept.length));
+  host[BUFFER_KEY] = resized;
 }
 
 /** Empty the buffer. Used by tests, which must not see each other's lines. */

@@ -74,6 +74,25 @@ test.describe('Navigation', () => {
   });
 });
 
+test.describe('Mobile navigation', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('should open the sidebar from the menu button', async ({ page }) => {
+    await page.goto('/');
+
+    const sidebar = page.locator('aside');
+    await expect(sidebar).not.toBeInViewport();
+
+    // A real click, so this fails if the sticky header covers the button.
+    await page.getByRole('button', { name: 'Open menu' }).click({ timeout: 15_000 });
+    await expect(sidebar).toBeInViewport();
+
+    await sidebar.getByText('Libraries').click();
+    await expect(page).toHaveURL('/libraries');
+    await expect(sidebar).not.toBeInViewport();
+  });
+});
+
 test.describe('Dashboard', () => {
   test('should display main content area', async ({ page }) => {
     await page.goto('/');
