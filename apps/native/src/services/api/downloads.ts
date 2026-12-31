@@ -21,6 +21,8 @@ export interface SearchLinks {
   zlibrary: string;
   annas: string;
   libgen: string;
+  /** Only sent once a BorrowBox library is set in the server's Settings. */
+  borrowbox?: string;
 }
 
 export interface DownloadSearchResponse {

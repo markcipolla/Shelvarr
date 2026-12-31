@@ -24,6 +24,8 @@ const mockToggleMirror = mock.fn(async () => ({ success: true }));
 const mockRemoveMirror = mock.fn(async () => ({ success: true }));
 const mockReorderMirror = mock.fn(async () => ({ success: true }));
 
+const mockSaveBorrowBox = mock.fn(async (_input: string) => ({ success: true, library: 'mylib' }));
+
 mock.module('../../../lib/actions/downloads.js', {
   namedExports: {
     toggleDownloadSource: mock.fn(async () => ({ success: true })),
@@ -42,6 +44,7 @@ mock.module('../../../lib/actions/downloads.js', {
     // imports this alongside the mirror actions.
     saveDownloadSourceNetwork: mock.fn(async () => ({ success: true })),
     saveFlareSolverrSettings: mock.fn(async () => ({ success: true })),
+    saveBorrowBoxLibrary: mockSaveBorrowBox,
     testFlareSolverr: mock.fn(async () => ({ success: true, version: '3.3.21' })),
   },
 });
@@ -91,6 +94,20 @@ function renderTab() {
     />
   );
 }
+
+describe('DownloadSourcesTab BorrowBox', () => {
+  afterEach(() => cleanup());
+
+  it('saves a pasted address and shows the library it resolved to', async () => {
+    renderTab();
+    const input = screen.getByLabelText('Library address') as HTMLInputElement;
+    await userEvent.type(input, 'https://mylib.borrowbox.com/');
+    await userEvent.click(screen.getByRole('button', { name: 'Save BorrowBox library' }));
+
+    assert.strictEqual(mockSaveBorrowBox.mock.calls[0]!.arguments[0], 'https://mylib.borrowbox.com/');
+    await waitFor(() => assert.strictEqual(input.value, 'mylib'));
+  });
+});
 
 describe('DownloadSourcesTab mirrors', () => {
   beforeEach(() => {

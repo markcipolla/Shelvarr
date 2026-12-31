@@ -11,7 +11,7 @@ import {
   queueDownload,
 } from '@/lib/actions/downloads';
 import { getLibraries } from '@/lib/actions/libraries';
-import type { DownloadResult, SourceStatus, BlockedSource } from '@/lib/services/downloads';
+import type { DownloadResult, SourceStatus, BlockedSource, SearchLinks } from '@/lib/services/downloads';
 import { SourceStatusBadge } from './SourceStatusBadge';
 import { useToast } from '@/components/ui/Toast';
 import { LoadingSpinner } from '@/components/ui/Icons';
@@ -61,11 +61,7 @@ export function DownloadSourcesModal({ book, onClose }: DownloadSourcesModalProp
   const [blockedSources, setBlockedSources] = useState<BlockedSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchLinks, setSearchLinks] = useState<{
-    zlibrary: string;
-    annas: string;
-    libgen: string;
-  } | null>(null);
+  const [searchLinks, setSearchLinks] = useState<SearchLinks | null>(null);
   const [statuses, setStatuses] = useState<SourceStatus[]>([]);
   const [libraries, setLibraries] = useState<Library[]>([]);
   const [selectedLibraryId, setSelectedLibraryId] = useState<number | null>(null);
@@ -326,6 +322,17 @@ export function DownloadSourcesModal({ book, onClose }: DownloadSourcesModalProp
           <div className="p-4 border-b border-shelvarr-border bg-shelvarr-bg/50">
             <p className="text-sm text-shelvarr-text-muted mb-2">Quick search links:</p>
             <div className="flex flex-wrap gap-2">
+              {searchLinks.borrowbox && (
+                <a
+                  href={searchLinks.borrowbox}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 bg-shelvarr-surface border border-shelvarr-border rounded px-3 py-1.5 text-sm text-white hover:border-shelvarr-primary transition-colors"
+                >
+                  BorrowBox
+                  <ExternalLinkIcon />
+                </a>
+              )}
               <a
                 href={searchLinks.zlibrary}
                 target="_blank"

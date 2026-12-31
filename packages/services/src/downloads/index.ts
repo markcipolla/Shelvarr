@@ -7,6 +7,7 @@
 import { searchZLibrary, getZLibrarySearchUrl, type ZLibraryResult } from './zlibrary';
 import { searchAnnas, getAnnasSearchUrl, type AnnasResult } from './annas';
 import { searchLibGen, getLibGenSearchUrl, type LibGenResult } from './libgen';
+import { getBorrowBoxSearchUrl } from './borrowbox';
 import { getSourceStatuses } from './source-status';
 import { SourceBlockedError, SourceParseError } from './challenge';
 import { formatRank, getFormatPreference } from '../utils/format-preference';
@@ -52,6 +53,8 @@ export interface SearchLinks {
   zlibrary: string;
   annas: string;
   libgen: string;
+  /** Only present once a BorrowBox library is set in Settings. */
+  borrowbox?: string;
 }
 
 export interface BlockedSource {
@@ -74,10 +77,12 @@ export interface SearchAllSourcesResult {
  * Get quick search links for all sources (no API calls)
  */
 export function getSearchLinks(query: string): SearchLinks {
+  const borrowbox = getBorrowBoxSearchUrl(query);
   return {
     zlibrary: getZLibrarySearchUrl(query),
     annas: getAnnasSearchUrl(query),
     libgen: getLibGenSearchUrl(query),
+    ...(borrowbox ? { borrowbox } : {}),
   };
 }
 
@@ -316,6 +321,8 @@ export {
   rankedMirrorDomains,
   preferredMirrorDomain,
 } from './mirrors';
+
+export { parseBorrowBoxLibrary } from './borrowbox';
 
 export type { ZLibraryResult } from './zlibrary';
 export type { AnnasResult } from './annas';

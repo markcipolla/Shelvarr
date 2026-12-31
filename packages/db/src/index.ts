@@ -1065,6 +1065,17 @@ export function setFlareSolverrConfig(config: Partial<FlareSolverrConfig>): void
   if (config.enabled !== undefined) setSetting('flaresolvr_enabled', config.enabled);
 }
 
+// ============ BorrowBox Settings ============
+
+/** The library's borrowbox.com subdomain, or '' when BorrowBox isn't set up. */
+export function getBorrowBoxLibrary(): string {
+  return getSetting<string>('borrowbox_library', '') ?? '';
+}
+
+export function setBorrowBoxLibrary(library: string): void {
+  setSetting('borrowbox_library', library);
+}
+
 // ============ Wanted Books Functions ============
 
 /** The row is the domain shape here, so only the timestamp needs marking. */

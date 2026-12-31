@@ -168,6 +168,8 @@ export {
   isoToSqlTime,
   getFlareSolverrConfig,
   setFlareSolverrConfig,
+  getBorrowBoxLibrary,
+  setBorrowBoxLibrary,
 } from '@shelvarr/db';
 
 export type { FlareSolverrConfig } from '@shelvarr/db';

@@ -26,7 +26,7 @@ mock.module('next/link', {
 });
 
 const mockGetLibraries = mock.fn(async () => []);
-const mockGetDownloadSearchLinks = mock.fn(async () => ({
+const mockGetDownloadSearchLinks = mock.fn(async (): Promise<Record<string, string>> => ({
   zlibrary: 'https://z-lib.example/search',
   annas: 'https://annas-archive.example/search',
   libgen: 'https://libgen.example/search',
@@ -91,6 +91,21 @@ describe('DownloadSourcesModal', () => {
     assert.ok(screen.getByText(/LibGen, Anna's Archive and Z-Library/));
     assert.ok(screen.getByRole('link', { name: /Settings.*Download Sources/i }));
     assert.strictEqual(mockSearchDownloads.mock.callCount(), 0);
+  });
+
+  it('offers the BorrowBox link only when a library is configured', async () => {
+    const { unmount } = render(<DownloadSourcesModal book={book} onClose={() => {}} />);
+    await screen.findByRole('link', { name: /LibGen/ });
+    assert.strictEqual(screen.queryByRole('link', { name: /BorrowBox/ }), null);
+    unmount();
+
+    const url = 'https://mylib.borrowbox.com/search?q=Dune';
+    mockGetDownloadSearchLinks.mock.mockImplementationOnce(async () => ({
+      zlibrary: '', annas: '', libgen: '', borrowbox: url,
+    }));
+    render(<DownloadSourcesModal book={book} onClose={() => {}} />);
+    const link = await screen.findByRole('link', { name: /BorrowBox/ });
+    assert.strictEqual(link.getAttribute('href'), url);
   });
 
   it('seeds the search box with the cleaned title and author', async () => {
